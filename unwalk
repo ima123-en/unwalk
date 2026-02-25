@@ -1,0 +1,63 @@
+-- Unwalk Loadstring
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+if not getgenv().SchmecktUnwalk then
+    getgenv().SchmecktUnwalk = {
+        Active = false,
+        Connections = {}
+    }
+end
+
+local UW = getgenv().SchmecktUnwalk
+
+local function disableAnimations()
+    local character = LocalPlayer.Character
+    if not character then return end
+    local humanoid = character:FindFirstChildOfClass("Humanoid")
+    if not humanoid then return end
+    
+    local animator = humanoid:FindFirstChildOfClass("Animator")
+    if animator then
+        for _, track in ipairs(animator:GetPlayingAnimationTracks()) do
+            track:Stop()
+        end
+        animator:Destroy()
+    end
+    
+    local animate = character:FindFirstChild("Animate")
+    if animate then
+        animate:Destroy()
+    end
+    
+    for _, desc in ipairs(character:GetDescendants()) do
+        if desc:IsA("Animation") or desc:IsA("AnimationTrack") then
+            pcall(function() desc:Destroy() end)
+        end
+    end
+end
+
+function UW.Enable()
+    if UW.Active then return end
+    UW.Active = true
+    
+    disableAnimations()
+    
+    local charAddedConn = LocalPlayer.CharacterAdded:Connect(function(char)
+        task.wait(0.5)
+        if UW.Active then
+            disableAnimations()
+        end
+    end)
+    table.insert(UW.Connections, charAddedConn)
+end
+
+function UW.Disable()
+    UW.Active = false
+    for _, conn in pairs(UW.Connections) do
+        pcall(function() conn:Disconnect() end)
+    end
+    UW.Connections = {}
+end
+
+return UW
